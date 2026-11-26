@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = "nindyindy29@gmail.com";
-const LAST_UPDATED = "15 Oktober 2026";
+const LAST_UPDATED = "26 November 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -36,7 +36,7 @@ export default function PrivacyPolicy() {
 
         <Section title="Data yang kami simpan">
           <p><strong>Data akun.</strong> Alamat email Anda. Kalau Anda masuk dengan Google, kami juga menerima nama dan foto profil dari akun Google Anda. Password tidak pernah kami simpan atau lihat; password dikelola oleh Firebase Authentication.</p>
-          <p><strong>Catatan keuangan.</strong> Transaksi (jenis, jumlah, kategori, tanggal, catatan), budget, target, dan kategori yang Anda buat sendiri.</p>
+          <p><strong>Catatan keuangan.</strong> Akun keuangan yang Anda catat (nama seperti &ldquo;Tunai&rdquo; atau &ldquo;BCA&rdquo;, jenis, dan saldo awal yang Anda isi sendiri), transaksi (jenis, jumlah, akun, kategori, tanggal, catatan), budget per bulan, target, dan kategori yang Anda buat sendiri. Aplikasi ini tidak terhubung ke bank atau e-wallet, dan tidak pernah meminta nomor rekening, nomor kartu, atau kata sandi bank.</p>
           <p>Kami <strong>tidak</strong> meminta atau menyimpan nomor rekening, kartu, akses ke bank, lokasi, maupun kontak Anda.</p>
         </Section>
 

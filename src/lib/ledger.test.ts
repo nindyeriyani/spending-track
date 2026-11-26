@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    accountBalances, adjustmentFor, budgetId, budgetNoteForExpense, budgetRows, budgetStatus, budgetsToCopy,
+    accountBalances, accountMonthFlows, adjustmentFor, budgetId, budgetNoteForExpense, budgetRows, budgetStatus, budgetsToCopy,
     compareByCreation, compareTransactions, goalRows,
     monthTotals, monthsUntil, netWorth, spentByCategory, summarizeBudgets, unbudgetedSpending,
 } from "./ledger";
@@ -64,6 +64,23 @@ describe("accountBalances", () => {
 
     it("akun tanpa transaksi bernilai saldo awal", () => {
         expect(accountBalances([account("bank", 750_000)], []).get("bank")).toBe(750_000);
+    });
+});
+
+describe("accountMonthFlows", () => {
+    it("saldo awal bulan, uang masuk/keluar bulan itu, dan saldo akhir per akun", () => {
+        const txs = [
+            income("2026-10-01", 1_000_000),
+            income("2026-11-01", 5_000_000),
+            expense("2026-11-05", 200_000),
+            transfer("2026-11-25", 1_500_000),
+            adjustment("2026-11-26", -10_000),
+            expense("2026-12-01", 999_999),
+        ];
+        expect(accountMonthFlows(accounts, txs, "2026-11")).toEqual([
+            { accountId: "cash", opening: 1_100_000, inflow: 5_000_000, outflow: 1_710_000, closing: 4_390_000 },
+            { accountId: "savings", opening: 0, inflow: 1_500_000, outflow: 0, closing: 1_500_000 },
+        ]);
     });
 });
 

@@ -132,15 +132,7 @@ export default function Dashboard({ user }: { user: User }) {
         if (exporting) return;
         setExporting(true);
         try {
-            const categoryName = (id: string) => categoryById.get(id)?.name ?? "Kategori (dihapus)";
-            await exportMonthToExcel({
-                monthLabel: formattedMonth,
-                transactions: monthTransactions.flatMap((tx) => (tx.type === "income" || tx.type === "expense")
-                    ? [{ type: tx.type, amount: tx.amount, category: categoryName(tx.categoryId), date: tx.date, note: tx.note }]
-                    : []),
-                budgets: rows.map((b) => ({ category: categoryName(b.categoryId), limit: b.limit, spent: b.spent, status: b.status, isSavings: false })),
-                savingsCategories: new Set(),
-            });
+            await exportMonthToExcel({ month: viewedMonthKey, monthLabel: formattedMonth, accounts, categories, transactions, budgets: rows });
         } catch (err) {
             console.error("Failed to export Excel:", err);
             showAlert("Gagal membuat file Excel.", "error");

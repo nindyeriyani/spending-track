@@ -1,7 +1,6 @@
 import type { Timestamp } from "firebase/firestore";
 
-// Model data baru (berbasis akun). Semua dokumen ada di users/{uid}/..., bentuknya diperiksa oleh firestore.rules.
-// Selama UI belum pindah, model lama di ./types.ts masih dipakai; file itu dihapus setelah semuanya memakai file ini.
+// Bentuk dokumen Firestore. Semua dokumen ada di users/{uid}/..., bentuknya diperiksa oleh firestore.rules.
 
 // users/{uid}/accounts/{id}: tempat uang berada (dompet, rekening, e-wallet, tabungan).
 // Saldo tidak disimpan: saldo = openingBalance + semua transaksi akun itu (lihat accountBalances di ./ledger.ts).

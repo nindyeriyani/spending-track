@@ -51,6 +51,35 @@ export function netWorth(balances: ReadonlyMap<string, number>): number {
     return total;
 }
 
+export interface AccountMonthFlow {
+    accountId: string;
+    opening: number; // saldo di awal bulan (sebelum tanggal 1)
+    inflow: number; // pemasukan, transfer masuk, koreksi positif
+    outflow: number; // pengeluaran, transfer keluar, koreksi negatif (positif)
+    closing: number; // opening + inflow − outflow
+}
+
+// Arus uang per akun dalam satu bulan, untuk laporan. Urutan mengikuti `accounts`.
+export function accountMonthFlows(accounts: readonly Account[], txs: readonly Transaction[], month: string): AccountMonthFlow[] {
+    // "YYYY-MM-00" lebih kecil dari semua tanggal bulan itu, jadi menghasilkan saldo sebelum tanggal 1
+    const opening = accountBalances(accounts, txs, `${month}-00`);
+    const flows = new Map(accounts.map((a) => [a.id, { inflow: 0, outflow: 0 }]));
+    for (const tx of txs) {
+        if (!inMonth(tx, month)) continue;
+        for (const [accountId, delta] of balanceEffects(tx)) {
+            const flow = flows.get(accountId);
+            if (!flow) continue;
+            if (delta > 0) flow.inflow += delta;
+            else flow.outflow -= delta;
+        }
+    }
+    return accounts.map((a) => {
+        const { inflow, outflow } = flows.get(a.id)!;
+        const start = opening.get(a.id) ?? a.openingBalance;
+        return { accountId: a.id, opening: start, inflow, outflow, closing: start + inflow - outflow };
+    });
+}
+
 // Transaksi koreksi supaya saldo akun di aplikasi sama dengan saldo aslinya. null kalau sudah sama.
 export function adjustmentFor(currentBalance: number, actualBalance: number): number | null {
     const diff = actualBalance - currentBalance;
