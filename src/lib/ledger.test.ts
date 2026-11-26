@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    accountBalances, adjustmentFor, budgetId, budgetNoteForExpense, budgetRows, budgetStatus, budgetsToCopy, goalRows,
+    accountBalances, adjustmentFor, budgetId, budgetNoteForExpense, budgetRows, budgetStatus, budgetsToCopy,
+    compareByCreation, compareTransactions, goalRows,
     monthTotals, monthsUntil, netWorth, spentByCategory, summarizeBudgets, unbudgetedSpending,
 } from "./ledger";
 import type { Account, Budget, Category, Transaction } from "./model";
@@ -19,6 +20,24 @@ const adjustment = (date: string, amount: number, accountId = "cash"): Transacti
 const account = (id: string, openingBalance = 0, archived = false): Account =>
     ({ id, name: id, type: id === "savings" ? "savings" : "cash", icon: "wallet", openingBalance, archived });
 const accounts = [account("cash", 100_000), account("savings")];
+
+const at = (millis: number) => ({ toMillis: () => millis }) as Transaction["createdAt"];
+
+describe("compareTransactions", () => {
+    it("tanggal terbaru dulu, lalu yang terakhir diinput", () => {
+        const older = { ...expense("2026-11-01", 1), createdAt: at(300) };
+        const sameDayFirst = { ...expense("2026-11-02", 2), createdAt: at(100) };
+        const sameDayLast = { ...expense("2026-11-02", 3), createdAt: at(200) };
+        expect([older, sameDayFirst, sameDayLast].sort(compareTransactions)).toEqual([sameDayLast, sameDayFirst, older]);
+    });
+});
+
+describe("compareByCreation", () => {
+    it("urut waktu dibuat, lalu ID kalau waktunya sama", () => {
+        const items = [{ id: "default-02", createdAt: at(1) }, { id: "x", createdAt: at(5) }, { id: "default-01", createdAt: at(1) }];
+        expect(items.sort(compareByCreation).map((i) => i.id)).toEqual(["default-01", "default-02", "x"]);
+    });
+});
 
 describe("accountBalances", () => {
     const txs = [

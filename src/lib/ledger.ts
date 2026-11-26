@@ -3,6 +3,20 @@ import type { Account, Budget, BudgetInput, Category, Goal, Transaction } from "
 
 // Perhitungan keuangan untuk model berbasis akun. Fungsi murni, tanpa Firestore.
 
+// ---------- Urutan ----------
+
+// Terbaru dulu menurut tanggal transaksi; di tanggal yang sama, yang terakhir diinput di atas.
+// Transaksi yang belum punya createdAt (belum pernah sampai ke server dan tanpa perkiraan) ditaruh di bawah.
+export function compareTransactions(a: Transaction, b: Transaction): number {
+    return b.date.localeCompare(a.date) || (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0);
+}
+
+// Akun, kategori, dan target: urut sesuai waktu dibuat. Isi bawaan dibuat bersamaan (waktunya sama),
+// jadi diurutkan lagi menurut ID-nya ("default-01", "default-02", ...).
+export function compareByCreation(a: { id: string; createdAt?: { toMillis(): number } }, b: { id: string; createdAt?: { toMillis(): number } }): number {
+    return (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0) || a.id.localeCompare(b.id);
+}
+
 // ---------- Saldo ----------
 
 // Perubahan saldo yang ditimbulkan satu transaksi, per akun
