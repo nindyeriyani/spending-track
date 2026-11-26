@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Setiap user hanya boleh mengakses data di bawah users/{uid} miliknya sendiri,
-// dan setiap dokumen yang ditulis harus sesuai bentuk di src/lib/types.ts.
+// dan setiap dokumen yang ditulis harus sesuai bentuk di src/lib/model.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -9,55 +9,101 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // `categoryId` opsional: dokumen lama hanya menyimpan nama kategori
-    function isValidCategoryId(data) {
-      return !('categoryId' in data) || (data.categoryId is string && data.categoryId.matches('^[A-Za-z0-9_-]{1,64}$'));
+    // ID dokumen yang dirujuk dari dokumen lain (accountId, categoryId, ...)
+    function isValidId(value) {
+      return value is string && value.matches('^[A-Za-z0-9_-]{1,64}$');
     }
 
-    function isValidTransaction(data) {
-      return data.keys().hasOnly(['type', 'amount', 'category', 'categoryId', 'date', 'note', 'createdAt'])
-        && data.keys().hasAll(['type', 'amount', 'category', 'date', 'note'])
-        && data.type in ['income', 'expense']
-        && data.amount is number && data.amount > 0
-        && data.category is string && data.category.size() > 0 && data.category.size() <= 50
-        && isValidCategoryId(data)
-        && data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && data.note is string && data.note.size() <= 500
-        && (!('createdAt' in data) || data.createdAt is timestamp);
+    function isValidName(name, maxSize) {
+      return name is string && name.size() > 0 && name.size() <= maxSize;
     }
 
-    function isValidCategoryName(name) {
-      return name is string && name.size() > 0 && name.size() <= 50;
+    function isValidIcon(icon) {
+      return icon is string && icon.matches('^[a-z0-9-]{1,40}$');
     }
 
-    // `category` opsional: kategori pengeluaran yang terhubung ke target
-    function isValidGoal(data) {
-      return data.keys().hasOnly(['name', 'targetAmount', 'currentAmount', 'category', 'categoryId'])
-        && data.keys().hasAll(['name', 'targetAmount', 'currentAmount'])
-        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
-        && data.targetAmount is number && data.targetAmount > 0
-        && data.currentAmount is number && data.currentAmount >= 0
-        && (!('category' in data) || isValidCategoryName(data.category))
-        && isValidCategoryId(data);
+    function isValidDate(value) {
+      return value is string && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
     }
 
-    // ID dokumen budget = ID dokumen kategori (budget lama memakai ID seperti 'makan-jajan')
-    function isValidBudget(data) {
-      return data.keys().hasOnly(['category', 'categoryId', 'limit'])
-        && data.keys().hasAll(['category', 'limit'])
-        && isValidCategoryName(data.category)
-        && isValidCategoryId(data)
-        && data.limit is number && data.limit > 0;
+    function isValidCreatedAt(data) {
+      return !('createdAt' in data) || data.createdAt is timestamp;
+    }
+
+    function isValidAccount(data) {
+      return data.keys().hasOnly(['name', 'type', 'icon', 'openingBalance', 'archived', 'createdAt'])
+        && data.keys().hasAll(['name', 'type', 'icon', 'openingBalance', 'archived'])
+        && isValidName(data.name, 50)
+        && data.type in ['cash', 'bank', 'ewallet', 'savings']
+        && isValidIcon(data.icon)
+        && data.openingBalance is number
+        && data.archived is bool
+        && isValidCreatedAt(data);
     }
 
     function isValidCategory(data) {
-      return data.keys().hasOnly(['name', 'icon', 'type', 'savings', 'createdAt'])
-        && data.keys().hasAll(['name', 'icon', 'type', 'savings'])
-        && isValidCategoryName(data.name)
-        && data.icon is string && data.icon.matches('^[a-z0-9-]{1,40}$')
+      return data.keys().hasOnly(['name', 'icon', 'type', 'archived', 'createdAt'])
+        && data.keys().hasAll(['name', 'icon', 'type', 'archived'])
+        && isValidName(data.name, 50)
+        && isValidIcon(data.icon)
         && data.type in ['income', 'expense']
-        && data.savings is bool && (data.type == 'expense' || data.savings == false)
-        && (!('createdAt' in data) || data.createdAt is timestamp);
+        && data.archived is bool
+        && isValidCreatedAt(data);
+    }
+
+    // Bentuk khusus tiap jenis transaksi:
+    // - income/expense: wajib categoryId, tanpa toAccountId, jumlah positif
+    // - transfer: wajib toAccountId yang berbeda dari accountId, tanpa categoryId, jumlah positif
+    // - adjustment (koreksi saldo): tanpa categoryId dan toAccountId, jumlah boleh negatif tapi tidak nol
+    function isValidTransactionKind(data) {
+      return (data.type in ['income', 'expense']
+          && isValidId(data.get('categoryId', null)) && !('toAccountId' in data) && data.amount > 0)
+        || (data.type == 'transfer'
+          && isValidId(data.get('toAccountId', null)) && data.toAccountId != data.accountId
+          && !('categoryId' in data) && data.amount > 0)
+        || (data.type == 'adjustment'
+          && !('categoryId' in data) && !('toAccountId' in data) && data.amount != 0);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasOnly(['type', 'amount', 'date', 'note', 'accountId', 'categoryId', 'toAccountId', 'createdAt'])
+        && data.keys().hasAll(['type', 'amount', 'date', 'note', 'accountId'])
+        && data.amount is number
+        && isValidDate(data.date)
+        && data.note is string && data.note.size() <= 500
+        && isValidId(data.accountId)
+        && isValidTransactionKind(data)
+        && isValidCreatedAt(data);
+    }
+
+    // ID dokumen budget = "<bulan>_<categoryId>", jadi satu kategori hanya punya satu budget per bulan
+    function isValidBudget(budgetId, data) {
+      return data.keys().hasOnly(['month', 'categoryId', 'limit'])
+        && data.keys().hasAll(['month', 'categoryId', 'limit'])
+        && data.month is string && data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && isValidId(data.categoryId)
+        && budgetId == data.month + '_' + data.categoryId
+        && data.limit is number && data.limit > 0;
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasOnly(['name', 'targetAmount', 'accountId', 'deadline', 'createdAt'])
+        && data.keys().hasAll(['name', 'targetAmount', 'accountId'])
+        && isValidName(data.name, 100)
+        && data.targetAmount is number && data.targetAmount > 0
+        && isValidId(data.accountId)
+        && (!('deadline' in data) || isValidDate(data.deadline))
+        && isValidCreatedAt(data);
+    }
+
+    match /users/{userId}/accounts/{accountId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidAccount(request.resource.data);
+    }
+
+    match /users/{userId}/categories/{categoryId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidCategory(request.resource.data);
     }
 
     match /users/{userId}/transactions/{txId} {
@@ -65,19 +111,14 @@ service cloud.firestore {
       allow create, update: if isOwner(userId) && isValidTransaction(request.resource.data);
     }
 
+    match /users/{userId}/budgets/{budgetId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidBudget(budgetId, request.resource.data);
+    }
+
     match /users/{userId}/goals/{goalId} {
       allow read, delete: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidGoal(request.resource.data);
-    }
-
-    match /users/{userId}/budgets/{budgetId} {
-      allow read, delete: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidBudget(request.resource.data);
-    }
-
-    match /users/{userId}/categories/{categoryId} {
-      allow read, delete: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidCategory(request.resource.data);
     }
 
     // Selain path di atas, semuanya ditolak.
