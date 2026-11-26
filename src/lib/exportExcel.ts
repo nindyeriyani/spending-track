@@ -1,6 +1,17 @@
 import type { Borders, Cell, Row, Workbook, Worksheet } from "exceljs";
-import type { Transaction } from "./types";
-import type { BudgetStatus } from "./budget";
+import type { BudgetStatus as LedgerBudgetStatus } from "./ledger";
+
+// Sementara (sebelum laporan disesuaikan dengan akun dan transfer): hanya pemasukan dan pengeluaran,
+// dengan nama kategori yang sudah dicari pemanggil
+export interface ReportTransaction {
+    type: "income" | "expense";
+    amount: number;
+    category: string;
+    date: string;
+    note: string;
+}
+type Transaction = ReportTransaction;
+type BudgetStatus = LedgerBudgetStatus | "saving" | "saved";
 
 export interface BudgetRow {
     category: string;

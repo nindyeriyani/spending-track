@@ -6,7 +6,7 @@ import {
 import { db } from "./firebase";
 
 // Semua data user ada di subkoleksi users/{uid}/... (dokumen users/{uid} sendiri tidak pernah ditulis)
-const USER_COLLECTIONS = ["transactions", "goals", "budgets", "categories"] as const;
+const USER_COLLECTIONS = ["transactions", "goals", "budgets", "categories", "accounts"] as const;
 
 export function signsInWithPassword(user: User): boolean {
     return user.providerData.some((p) => p.providerId === EmailAuthProvider.PROVIDER_ID);
@@ -37,12 +37,7 @@ export async function deleteAccount(user: User): Promise<void> {
     }
     await deleteUser(user);
 
-    // Bersihkan salinan data di perangkat ini (cache offline Firestore dan penanda migrasi)
-    try {
-        localStorage.removeItem(`categoryId-migrated:${user.uid}`);
-    } catch {
-        // Storage tidak tersedia; tidak ada yang perlu dihapus
-    }
+    // Bersihkan salinan data di perangkat ini (cache offline Firestore)
     try {
         await terminate(db);
         await clearIndexedDbPersistence(db);

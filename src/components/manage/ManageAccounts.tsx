@@ -75,10 +75,9 @@ export default function ManageAccounts({ accounts, balances, transactions, goals
                                     <RowAction icon={faBoxArchive} label={`Hapus atau arsipkan akun ${a.name}`} onClick={() => askRemove(a)} tone="destructive" />
                                 </>}
                             >
-                                <p className="font-bold text-sm truncate">{a.name}</p>
-                                <p className="text-xs text-muted-foreground truncate">
-                                    {accountTypeLabel(a.type)} · <span className={balanceOf(a) < 0 ? "text-destructive font-bold" : ""}>{formatRupiah(balanceOf(a))}</span>
-                                </p>
+                                <p className="font-bold text-sm truncate" title={accountTypeLabel(a.type)}>{a.name}</p>
+                                {/* Saldo tanpa label jenis supaya tidak terpotong di samping tiga tombol aksi; ikon sudah menunjukkan jenisnya */}
+                                <p className={`text-xs font-bold whitespace-nowrap ${balanceOf(a) < 0 ? "text-destructive" : "text-muted-foreground"}`}>{formatRupiah(balanceOf(a))}</p>
                             </ItemRow>
                         ))}
                     </div>
@@ -91,7 +90,7 @@ export default function ManageAccounts({ accounts, balances, transactions, goals
                         <RowAction icon={faRotateLeft} label={`Aktifkan lagi akun ${a.name}`} onClick={() => onSetArchived(a, false)} />
                     }>
                         <p className="font-bold text-sm truncate text-muted-foreground">{a.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{accountTypeLabel(a.type)} · {formatRupiah(balanceOf(a))}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{formatRupiah(balanceOf(a))}</p>
                     </ItemRow>
                 ))}
             </ArchivedSection>

@@ -7,7 +7,7 @@ import type { User } from "firebase/auth";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRightFromBracket, faShieldHalved, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { deleteAccount, reauthenticate, signsInWithPassword } from "@/lib/account";
-import { errorCode } from "@/lib/types";
+import { errorCode } from "@/lib/errors";
 
 // Kata yang harus diketik supaya akun tidak terhapus karena salah tekan
 const CONFIRM_WORD = "HAPUS";

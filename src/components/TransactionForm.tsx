@@ -7,7 +7,7 @@ import AmountInput from "@/components/AmountInput";
 import Dialog from "@/components/Dialog";
 import { formatRupiah } from "@/lib/format";
 import type { Account, Category, TransactionInput } from "@/lib/model";
-import { errorMessage } from "@/lib/types";
+import { errorMessage } from "@/lib/errors";
 import {
     changeFormType, selectableOptions, toTransactionInput, type FormType, type TransactionFormState,
 } from "@/lib/transactionForm";

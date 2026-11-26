@@ -2,10 +2,14 @@
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+// "YYYY-MM-DD" untuk sebuah Date, menurut zona waktu perangkat (bukan UTC).
+export function dateKey(d: Date): string {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 // Tanggal hari ini menurut zona waktu perangkat, bukan UTC.
 export function todayLocal(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return dateKey(new Date());
 }
 
 // "YYYY-MM-DD" -> Date pada tengah malam waktu lokal.
@@ -18,4 +22,10 @@ export function parseLocalDate(value: string): Date {
 // Kunci bulan "YYYY-MM" untuk sebuah Date.
 export function monthKey(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+// Jumlah hari tersisa di bulan tersebut, termasuk hari ini
+export function daysLeftInMonth(today: Date): number {
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    return lastDay - today.getDate() + 1;
 }

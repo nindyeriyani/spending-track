@@ -16,29 +16,34 @@ export function LoadingOverlay({ size = "small" }: { size?: "small" | "large" })
 }
 
 // Form edit yang tampil sebagai pop up di tengah layar
-export function ModalForm({ title, onSubmit, onClose, submitClassName = "", children }: {
+export function ModalForm({ title, onSubmit, onClose, submitLabel = "Simpan Perubahan", error, submitClassName = "", children }: {
     title: string;
     onSubmit: (e: React.SubmitEvent) => void;
     onClose: () => void;
+    submitLabel?: string;
+    error?: string | null;
     submitClassName?: string;
     children: ReactNode;
 }) {
     const titleId = useId();
     return (
         <Dialog labelledBy={titleId} onClose={onClose} className="fixed inset-0 z-60 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-[fade-in_0.2s_ease-out]">
-            <form onSubmit={onSubmit} className="w-full max-w-sm premium-card p-8 flex flex-col gap-6 animate-[slide-up_0.3s_ease-out]">
+            <form onSubmit={onSubmit} className="w-full max-w-sm max-h-[90vh] overflow-y-auto premium-card p-8 flex flex-col gap-6 animate-[slide-up_0.3s_ease-out]">
                 <div className="flex justify-between items-center">
                     <h2 id={titleId} className="text-xl font-bold">{title}</h2>
                     <button type="button" aria-label="Tutup" onClick={onClose} className="text-muted-foreground hover:text-foreground w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
                         <CloseIcon />
                     </button>
                 </div>
+                {error && (
+                    <div role="alert" className="-mt-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium">{error}</div>
+                )}
                 <div className="flex flex-col gap-4">{children}</div>
                 <button
                     type="submit"
                     className={`w-full py-4 bg-primary text-white font-bold rounded-2xl hover:opacity-90 transition-opacity active:scale-95 ${submitClassName}`}
                 >
-                    Simpan Perubahan
+                    {submitLabel}
                 </button>
             </form>
         </Dialog>

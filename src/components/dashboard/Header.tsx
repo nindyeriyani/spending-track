@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import type { User } from "firebase/auth";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faWallet } from "@fortawesome/free-solid-svg-icons";
 
-export default function Header({ title, monthLabel, isCurrentMonth, onShiftMonth, onCurrentMonth, onManageCategories, onOpenAccount, user }: {
+export default function Header({ title, monthLabel, isCurrentMonth, onShiftMonth, onCurrentMonth, onManageAccounts, onManageCategories, onOpenAccount, user }: {
     title: string;
     monthLabel: string;
     isCurrentMonth: boolean;
     onShiftMonth: (delta: number) => void;
     onCurrentMonth: () => void;
+    onManageAccounts: () => void;
     onManageCategories: () => void;
     onOpenAccount: () => void;
     user: User;
@@ -47,7 +50,16 @@ export default function Header({ title, monthLabel, isCurrentMonth, onShiftMonth
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+                <button
+                    type="button"
+                    onClick={onManageAccounts}
+                    aria-label="Kelola akun dan saldo"
+                    title="Akun"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-lg"
+                >
+                    <FontAwesomeIcon icon={faWallet} />
+                </button>
                 <button
                     type="button"
                     onClick={onManageCategories}
